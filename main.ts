@@ -4,20 +4,24 @@
 //  - Enter only very young curves (age <= 3 slots) that already hold some real
 //    SOL, whose creator bought at most 2.5 SOL in the create slot, that no
 //    more than 10 other wallets have bought yet, and whose creator has not
-//    sold. The first ticket is tiny (0.02 SOL, and never more than the
+//    sold. The first ticket is tiny (0.005 SOL, and never more than the
 //    harness cap of 1% of the curve's real reserve) and refuses to chase a
 //    price that moved more than 2% during the fill latency.
 //  - Pyramid only into strength: add a much larger tranche (again capped at
 //    1% of real reserve) only once the price is at least 20% above the last
-//    buy's decision price and at least 5 slots have passed, up to 20 adds.
+//    buy's decision price and at least 5 slots have passed, up to 5 adds.
 //    False starts therefore cost the tiny first ticket; the rare runner gets
 //    real size while it is still climbing.
-//  - Exit whole on the first of: value at 3x cost, value down 45% from cost,
+//  - Exit whole on the first of: value at 3x cost, value down 30% from cost,
 //    a 40% fall from the best value once it had reached +20%, 1000 slots
-//    held, the creator selling, or 100 slots without a trade. The stop was
+//    held, the creator selling, or 80 slots without a trade. The stop was
 //    tightened from -70% after the kit's stress copies showed the dev score
 //    leaning on a few coins while most rebuilt windows bled: cutting losers
-//    earlier keeps most of the upside and shrinks the typical loss.
+//    earlier keeps most of the upside and shrinks the typical loss. A later
+//    stress retest (10 rebuilt copies) favoured going further the same way:
+//    quartering the first ticket, a -30% stop and at most 5 adds improved
+//    9 of the 10 copies against the previous settings and cut the median
+//    copy's loss by about a third, at some cost to the dev window's score.
 //
 // Deterministic: no clock, no randomness, no I/O. Iteration is over
 // insertion-ordered maps fed by the batch stream, so the two graded
@@ -30,23 +34,23 @@ const CURVE_FEE_BPS = 125n; // protocol + creator fee taken on a sell
 
 const P = {
   maxAge: 3, // slots since CreateEvent for a first buy
-  firstTicket: 20_000_000n, // 0.02 SOL
+  firstTicket: 5_000_000n, // 0.005 SOL
   minBuy: 5_000_000n, // smallest buy worth the tx fee
   minRealSol: 300_000_000n, // curve real SOL window at entry
   maxRealSol: 30_000_000_000n,
   maxDevBuy: 2_500_000_000n, // creator's create-slot buys, at most
   maxBuyers: 10, // distinct non-creator buyers before entry, at most
   buySlippageBps: 200, // refuse a buy whose price jumped >2% in latency
-  maxAdds: 20,
+  maxAdds: 5,
   addStepBps: 2_000n, // add only >=20% above the last buy's price
   addDelay: 5, // slots between buys on one coin
   addTicket: 2_000_000_000n, // per add, capped by the 1%-of-reserve rule
   takeProfitBps: 20_000n, // exit at 3x cost
-  stopLossBps: 4_500n, // exit at -45% of cost
+  stopLossBps: 3_000n, // exit at -30% of cost
   trailArmBps: 2_000n, // trailing stop arms at +20%
   trailBps: 4_000n, // ...and exits on a 40% fall from the best value
   maxHold: 1_000, // slots
-  staleSlots: 100, // exit when no trade has hit the coin for this long
+  staleSlots: 80, // exit when no trade has hit the coin for this long
 };
 
 interface Coin {
